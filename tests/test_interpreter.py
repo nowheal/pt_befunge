@@ -46,6 +46,21 @@ def test_crossing_edges(source, expected):
     assert (vm.x, vm.y) == expected
 
 
+@pytest.mark.parametrize(("direction", "expected"), [
+    ((1, 0), (1, 0)), ((-1, 0), (79, 0)),
+    ((0, -1), (0, 24)), ((0, 1), (0, 1)),
+])
+def test_random_direction(monkeypatch, direction, expected):
+    def choose(options):
+        assert direction in options
+        return direction
+
+    monkeypatch.setattr("befunge.interpreter.random.choice", choose)
+    vm = machine("?")
+    vm.step()
+    assert (vm.x, vm.y) == expected
+
+
 def test_bridge_across_left_edge():
     assert output("<@.8" + " " * 74 + "@#") == b"8 "
 

@@ -62,7 +62,10 @@ class Input:
 class Interpreter:
     def __init__(self, source: str, stdin: BinaryIO, stdout: BinaryIO, stderr: TextIO):
         self.field = load_field(source)
-        self.input = Input(stdin)
+        self.init_state(Input(stdin), stdout, stderr)
+
+    def init_state(self, reader: Input, stdout: BinaryIO, stderr: TextIO) -> None:
+        self.input = reader
         self.stdout = stdout
         self.stderr = stderr
         self.stack: list[int] = []
@@ -107,9 +110,20 @@ class Interpreter:
             if inside:
                 self.field[y][x] = value % 256
 
+    def current(self):
+        return self
+
+    def cell(self) -> int:
+        return self.field[self.y][self.x]
+
     def step(self) -> bool:
         """Выполняет одну клетку. Возвращает False при остановке."""
-        command = chr(self.field[self.y][self.x])
+        if not self.execute(chr(self.cell())):
+            return False
+        self.move()
+        return True
+
+    def execute(self, command: str) -> bool:
         if command == '"':
             self.string_mode = not self.string_mode
         elif self.string_mode:
@@ -158,7 +172,6 @@ class Interpreter:
                     data = f"{value} ".encode("ascii") if command == "." else bytes([value % 256])
                     self.stdout.write(data)
                     self.stdout.flush()
-        self.move()
         return True
 
     def run(self) -> None:
